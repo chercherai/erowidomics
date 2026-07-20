@@ -193,7 +193,7 @@ function clearSel(){
   activeLeaf=null; currentDoc=null; docMatches=null; termMatches=null;
   document.querySelectorAll("#tax .lf.on").forEach(e=>e.classList.remove("on"));
   setStatus(""); if(search.value) search.value="";
-  CD.fit(); CD.draw(); CC.draw();   // zoom the report map back out
+  CD.draw(); CC.draw();
 }
 addEventListener("keydown", e=>{
   if(e.key==="Escape"){ e.preventDefault(); document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); clearSel(); }
@@ -208,7 +208,7 @@ function selectLeaf(el, term){
   termMatches=conceptsOfDocs(docMatches);
   const tn = termMatches?` · <b>${termMatches.size}</b> characteristic words`:"";
   setStatus(`<b>${esc(term.t)}</b> — <b>${docMatches.size}</b> reports${tn}`);
-  CD.fitTo([...docMatches]); CC.draw();
+  CD.draw(); CC.draw();
 }
 
 // ---------- reader ----------
@@ -267,7 +267,7 @@ function buildLegend(){
     const c=sp.dataset.cat;
     docMatches=new Set(reports.filter(p=>p.category===c)); termMatches=conceptsOfDocs(docMatches);
     activeLeaf={t:c}; currentDoc=null;
-    setStatus(`<b>${esc(c)}</b> — <b>${docMatches.size}</b> reports`); CD.fitTo([...docMatches]); CC.draw();
+    setStatus(`<b>${esc(c)}</b> — <b>${docMatches.size}</b> reports`); CD.draw(); CC.draw();
   });
 }
 function buildTax(){
@@ -319,24 +319,18 @@ function makeMap(canvasId, tipId, opts){
     M.view={cx,cy,k:0.9/span,x:0,y:0}; M.fitK=M.view.k; };
   M.resize=()=>{ const r=canvas.getBoundingClientRect(); canvas.width=r.width*devicePixelRatio;
     canvas.height=r.height*devicePixelRatio; M.draw(); };
-  // frame a subset of points (pan+zoom to the highlighted reports)
-  M.fitTo=(ps)=>{ if(!M.view||!ps||!ps.length) return;
-    const xs=ps.map(opts.px), ys=ps.map(opts.py);
-    const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
-    const span=Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys), 1e-3);
-    M.view.k=Math.min(0.8/span, M.fitK*14);   // clamp so a tiny set doesn't over-zoom
-    const s=Math.min(canvas.width,canvas.height)*M.view.k;
-    M.view.x=-(cx-M.view.cx)*s/devicePixelRatio;
-    M.view.y=-(cy-M.view.cy)*s/devicePixelRatio;
-    M.draw(); };
   M.toScreen=p=>M.projXY(opts.px(p),opts.py(p));
   M.projXY=(X,Y)=>{ const v=M.view,w=canvas.width,h=canvas.height,s=Math.min(w,h)*v.k;
     return [w/2+(X-v.cx)*s+v.x*devicePixelRatio, h/2+(Y-v.cy)*s+v.y*devicePixelRatio]; };
   M.draw=()=>{ if(M.view) opts.draw(ctx,M); };
   M.pick=(cx_,cy_)=>{ const r=canvas.getBoundingClientRect();
     const mx=(cx_-r.left)*devicePixelRatio, my=(cy_-r.top)*devicePixelRatio;
-    let best=null, bd=11*devicePixelRatio;
-    for(const p of opts.pts()){ const [x,y]=M.toScreen(p); const d=Math.hypot(x-mx,y-my);
+    // when a subset is highlighted, hover snaps to those points (with a wider
+    // reach) and ignores the dimmed background points
+    const only=opts.pickable&&opts.pickable();
+    let best=null, bd=(only?22:11)*devicePixelRatio;
+    for(const p of opts.pts()){ if(only&&!only.has(p)) continue;
+      const [x,y]=M.toScreen(p); const d=Math.hypot(x-mx,y-my);
       if(d<bd){ bd=d; best=p; } } return best; };
   let drag=null, moved=false;
   canvas.addEventListener("pointerdown",e=>{ drag={x:e.clientX-M.view.x,y:e.clientY-M.view.y};
@@ -395,6 +389,7 @@ function drawClusterLabels(ctx,M,data,scale=1){
 // ======== reports map ========
 const CD=makeMap("cd","td",{
   pts:()=>reports, px:p=>p.tx, py:p=>p.ty,
+  pickable:()=>docMatches,   // when a filter is active, hover snaps to those reports
   tipHtml:p=>`<div class="t">${esc(p.te||p.uid)}</div>
     <div class="m">${esc(p.substance)} · ${esc(p.category)} · sentiment ${(p.sentiment>0?"+":"")+p.sentiment.toFixed(2)}</div>
     <div class="g">${(p.terms||[]).slice(0,6).map(esc).join(" · ")}</div>`,
@@ -426,7 +421,7 @@ const CC=makeMap("cc","tc",{
   onHover:p=>{},
   onClick:p=>{ docMatches=docsOfWord(words.indexOf(p)); termMatches=new Set([p]); activeLeaf={t:p.t};
     currentDoc=null; setStatus(`<b>${esc(p.t)}</b> — appears in <b>${docMatches.size}</b> reports`);
-    CD.fitTo([...docMatches]); CC.draw(); },
+    CD.draw(); CC.draw(); },
   draw:(ctx,M)=>{
     const w=M.canvas.width,h=M.canvas.height; ctx.clearRect(0,0,w,h);
     const css=getComputedStyle(document.documentElement);
