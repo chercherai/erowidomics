@@ -48,7 +48,9 @@ def main() -> None:
         if row.nnz == 0:
             top_terms.append([])
             continue
-        idx = row.indices[np.argsort(row.data)[::-1][:8]]
+        # keep a generous set of each report's strongest terms — these are what
+        # light up on the word map when the report is opened
+        idx = row.indices[np.argsort(row.data)[::-1][:24]]
         top_terms.append(terms[idx].tolist())
 
     points = []
