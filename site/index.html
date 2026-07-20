@@ -43,7 +43,7 @@ section{ background:var(--panel); min-width:0; display:flex; flex-direction:colu
   padding:8px 12px 6px; flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; }
 .cv{ position:relative; flex:1 1 auto; min-height:0; }
 canvas{ width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
-.tip{ position:absolute; display:none; pointer-events:none; z-index:50; max-width:270px;
+.tip{ position:fixed; display:none; pointer-events:none; z-index:1000; max-width:270px;
   background:var(--panel); border:1px solid var(--rule); border-radius:8px;
   padding:8px 10px; font-size:12.5px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
 .tip .t{ font-weight:600; margin-bottom:2px; }
@@ -192,8 +192,12 @@ const filterActive = () => !!activeLeaf || (search.value.trim().length>0);
 function clearSel(){
   activeLeaf=null; currentDoc=null; docMatches=null; termMatches=null;
   document.querySelectorAll("#tax .lf.on").forEach(e=>e.classList.remove("on"));
-  setStatus(""); CD.draw(); CC.draw();
+  setStatus(""); if(search.value) search.value="";
+  CD.fit(); CD.draw(); CC.draw();   // zoom the report map back out
 }
+addEventListener("keydown", e=>{
+  if(e.key==="Escape"){ e.preventDefault(); document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); clearSel(); }
+});
 function setStatus(html){
   status.innerHTML = html ? html+'<button onclick="clearSel()">clear</button>' : "";
 }
@@ -204,7 +208,7 @@ function selectLeaf(el, term){
   termMatches=conceptsOfDocs(docMatches);
   const tn = termMatches?` · <b>${termMatches.size}</b> characteristic words`:"";
   setStatus(`<b>${esc(term.t)}</b> — <b>${docMatches.size}</b> reports${tn}`);
-  CD.draw(); CC.draw();
+  CD.fitTo([...docMatches]); CC.draw();
 }
 
 // ---------- reader ----------
@@ -263,7 +267,7 @@ function buildLegend(){
     const c=sp.dataset.cat;
     docMatches=new Set(reports.filter(p=>p.category===c)); termMatches=conceptsOfDocs(docMatches);
     activeLeaf={t:c}; currentDoc=null;
-    setStatus(`<b>${esc(c)}</b> — <b>${docMatches.size}</b> reports`); CD.draw(); CC.draw();
+    setStatus(`<b>${esc(c)}</b> — <b>${docMatches.size}</b> reports`); CD.fitTo([...docMatches]); CC.draw();
   });
 }
 function buildTax(){
@@ -315,6 +319,16 @@ function makeMap(canvasId, tipId, opts){
     M.view={cx,cy,k:0.9/span,x:0,y:0}; M.fitK=M.view.k; };
   M.resize=()=>{ const r=canvas.getBoundingClientRect(); canvas.width=r.width*devicePixelRatio;
     canvas.height=r.height*devicePixelRatio; M.draw(); };
+  // frame a subset of points (pan+zoom to the highlighted reports)
+  M.fitTo=(ps)=>{ if(!M.view||!ps||!ps.length) return;
+    const xs=ps.map(opts.px), ys=ps.map(opts.py);
+    const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+    const span=Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys), 1e-3);
+    M.view.k=Math.min(0.8/span, M.fitK*14);   // clamp so a tiny set doesn't over-zoom
+    const s=Math.min(canvas.width,canvas.height)*M.view.k;
+    M.view.x=-(cx-M.view.cx)*s/devicePixelRatio;
+    M.view.y=-(cy-M.view.cy)*s/devicePixelRatio;
+    M.draw(); };
   M.toScreen=p=>M.projXY(opts.px(p),opts.py(p));
   M.projXY=(X,Y)=>{ const v=M.view,w=canvas.width,h=canvas.height,s=Math.min(w,h)*v.k;
     return [w/2+(X-v.cx)*s+v.x*devicePixelRatio, h/2+(Y-v.cy)*s+v.y*devicePixelRatio]; };
@@ -335,9 +349,12 @@ function makeMap(canvasId, tipId, opts){
       M.view.x=nx; M.view.y=ny; M.draw(); return; }
     const best=M.pick(e.clientX,e.clientY);
     if(best!==M.hover){ M.hover=best; M.draw(); if(opts.onHover) opts.onHover(best); }
-    const r=canvas.getBoundingClientRect();
-    if(best){ tip.style.display="block"; tip.style.left=(e.clientX-r.left+14)+"px";
-      tip.style.top=(e.clientY-r.top+14)+"px"; tip.innerHTML=opts.tipHtml(best); }
+    if(best){ tip.style.display="block"; tip.innerHTML=opts.tipHtml(best);
+      const tw=tip.offsetWidth, th=tip.offsetHeight;   // measure, then flip near edges
+      let lx=e.clientX+14, ly=e.clientY+14;
+      if(lx+tw>innerWidth-6) lx=e.clientX-tw-14;
+      if(ly+th>innerHeight-6) ly=Math.max(6, e.clientY-th-14);
+      tip.style.left=lx+"px"; tip.style.top=ly+"px"; }
     else tip.style.display="none"; });
   canvas.addEventListener("pointerleave",()=>{ tip.style.display="none"; M.hover=null; M.draw();
     if(opts.onHover) opts.onHover(null); });
@@ -389,7 +406,7 @@ const CD=makeMap("cd","td",{
     const vis=[];
     for(const p of reports){ const [x,y]=M.toScreen(p);
       if(x<-12||y<-12||x>w+12||y>h+12) continue; vis.push([p,x,y]); }
-    const rOf=p=>(2.2+Math.min(4,0.5*Math.sqrt(p.n/80)))*devicePixelRatio*(M.hover===p?1.7:1);
+    const rOf=p=>(1.1+Math.min(2,0.25*Math.sqrt(p.n/80)))*devicePixelRatio*(M.hover===p?1.9:1);
     for(const [p,x,y] of vis){ if(!(docMatches&&!docMatches.has(p))) continue;
       ctx.globalAlpha=0.35; ctx.fillStyle=grey; ctx.beginPath(); ctx.arc(x,y,rOf(p),0,7); ctx.fill(); }
     for(const [p,x,y] of vis){ if(docMatches&&!docMatches.has(p)) continue;
@@ -409,7 +426,7 @@ const CC=makeMap("cc","tc",{
   onHover:p=>{},
   onClick:p=>{ docMatches=docsOfWord(words.indexOf(p)); termMatches=new Set([p]); activeLeaf={t:p.t};
     currentDoc=null; setStatus(`<b>${esc(p.t)}</b> — appears in <b>${docMatches.size}</b> reports`);
-    CD.draw(); CC.draw(); },
+    CD.fitTo([...docMatches]); CC.draw(); },
   draw:(ctx,M)=>{
     const w=M.canvas.width,h=M.canvas.height; ctx.clearRect(0,0,w,h);
     const css=getComputedStyle(document.documentElement);

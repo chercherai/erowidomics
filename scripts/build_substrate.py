@@ -79,6 +79,19 @@ def classify(*texts: str) -> str:
     return "Other"
 
 
+CANNABIS = {"cannabis", "weed", "marijuana", "pot", "hash", "hashish", "thc",
+            "mj", "ganja", "bud"}
+
+
+def drop_cannabis(sub: str) -> str:
+    """Cannabis is so commonly co-used that "X & cannabis" is really an X report —
+    drop cannabis from a combination so it groups with the main substance. A pure
+    cannabis report is left alone."""
+    parts = [p.strip() for p in re.split(r"\s*&\s*", sub)]
+    keep = [p for p in parts if p not in CANNABIS]
+    return " & ".join(keep) if keep and len(keep) < len(parts) else sub
+
+
 def resolve(sub: str, alias: dict[str, dict]) -> dict | None:
     """Match a report's substance to a profile, trying the full name then a
     stripped base ('salvia divinorum (5x extract)' -> 'salvia divinorum',
@@ -144,8 +157,9 @@ def main() -> None:
     rows = []
     for e in exps:
         sub = (e.get("substance") or "").strip().lower()
-        prof = resolve(sub, alias)
-        pkey = (prof.get("name") or "").strip().lower() if prof else sub
+        skey = drop_cannabis(sub)   # merge "X & cannabis" into X for grouping
+        prof = resolve(skey, alias)
+        pkey = (prof.get("name") or "").strip().lower() if prof else skey
         pcls = " ".join(norm_list(prof.get("psychoactive_class"))) if prof else ""
         pchem = " ".join(norm_list(prof.get("chemical_class"))) if prof else ""
         # classify on the canonical key (not the raw combo string) so a
