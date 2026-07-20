@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>erowid — a map of experience</title>
+<style>
+:root{
+  --bg:#faf8f5; --panel:#ffffff; --ink:#1c1a17; --mut:#6b6459; --rule:#e5ded3;
+  --accent:#b5533b; --accent2:#7c5cff; --chip:#f1ece3;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14120f; --panel:#1c1916; --ink:#eee7db; --mut:#9c9284; --rule:#332d26;
+    --accent:#e0785c; --accent2:#a48bff; --chip:#26221d; }
+}
+:root[data-theme="dark"]{ --bg:#14120f; --panel:#1c1916; --ink:#eee7db; --mut:#9c9284;
+  --rule:#332d26; --accent:#e0785c; --accent2:#a48bff; --chip:#26221d; }
+:root[data-theme="light"]{ --bg:#faf8f5; --panel:#ffffff; --ink:#1c1a17; --mut:#6b6459;
+  --rule:#e5ded3; --accent:#b5533b; --accent2:#7c5cff; --chip:#f1ece3; }
+*{ box-sizing:border-box; }
+html,body{ margin:0; height:100%; }
+body{ background:var(--bg); color:var(--ink); font:14px/1.5 "Iowan Old Style",Georgia,serif;
+  display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+a{ color:var(--accent); }
+header{ padding:10px 16px 8px; border-bottom:1px solid var(--rule); flex:0 0 auto; }
+.brand{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+h1{ font-size:22px; margin:0; letter-spacing:.5px; }
+h1 .d{ color:var(--accent); }
+nav a{ font-size:13px; margin-left:12px; text-decoration:none; color:var(--mut); }
+nav a:hover{ color:var(--accent); }
+.sub{ color:var(--mut); font-size:13px; margin:2px 0 8px; max-width:80ch; }
+#search{ width:340px; max-width:60vw; padding:6px 10px; border:1px solid var(--rule);
+  border-radius:7px; background:var(--panel); color:var(--ink); font:inherit; font-size:13px; }
+#status{ font-size:12.5px; color:var(--mut); margin-left:6px; }
+#status b{ color:var(--ink); }
+#status button, .ghost{ font:inherit; font-size:12px; border:1px solid var(--rule);
+  background:var(--chip); color:var(--mut); border-radius:6px; padding:1px 8px;
+  margin-left:8px; cursor:pointer; }
+main{ flex:1 1 auto; display:grid; grid-template-columns:210px 1.15fr 1fr 1.15fr;
+  gap:1px; background:var(--rule); min-height:0; }
+section{ background:var(--panel); min-width:0; display:flex; flex-direction:column; overflow:hidden; }
+.hd{ font-size:11px; letter-spacing:1.3px; text-transform:uppercase; color:var(--mut);
+  padding:8px 12px 6px; flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; }
+.cv{ position:relative; flex:1 1 auto; min-height:0; }
+canvas{ width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+.tip{ position:absolute; display:none; pointer-events:none; z-index:5; max-width:270px;
+  background:var(--panel); border:1px solid var(--rule); border-radius:8px;
+  padding:8px 10px; font-size:12.5px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
+.tip .t{ font-weight:600; margin-bottom:2px; }
+.tip .m{ color:var(--mut); font-size:11.5px; }
+.tip .g{ color:var(--mut); }
+/* taxonomy */
+#tax{ overflow:auto; padding:4px 0 20px; font-size:13px; }
+#tax .br{ padding:8px 12px 2px; font-size:11px; letter-spacing:1px; text-transform:uppercase;
+  color:var(--mut); }
+#tax .sh{ padding:5px 12px 2px 14px; color:var(--ink); font-weight:600; font-size:12px; }
+#tax .lf{ padding:2px 12px 2px 18px; cursor:pointer; display:flex; justify-content:space-between;
+  gap:8px; color:var(--ink); }
+#tax .lf:hover{ background:var(--chip); }
+#tax .lf.on{ background:var(--accent); color:#fff; border-radius:0; }
+#tax .lf .c{ color:var(--mut); font-variant-numeric:tabular-nums; font-size:11.5px; }
+#tax .lf.on .c{ color:#fff; }
+#tax .sw{ width:9px; height:9px; border-radius:2px; display:inline-block; margin-right:6px;
+  vertical-align:baseline; }
+/* reader + substance */
+#mid{ overflow:auto; }
+#subinfo{ padding:6px 14px 10px; border-bottom:1px solid var(--rule); font-size:13px; }
+#subinfo h3{ margin:4px 0 3px; font-size:16px; text-transform:capitalize; }
+#subinfo .cat{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--mut); }
+#subinfo .row{ margin:5px 0; }
+#subinfo .k{ color:var(--mut); font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; }
+#reader{ padding:8px 14px 30px; }
+#reader .meta{ color:var(--mut); font-size:12px; margin:2px 0 8px; }
+#reader h2{ font-size:17px; margin:6px 0 2px; }
+#reader .dose{ width:100%; border-collapse:collapse; font-size:12px; margin:6px 0 12px; }
+#reader .dose th{ text-align:left; color:var(--mut); font-weight:600; border-bottom:1px solid var(--rule);
+  padding:2px 6px; font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+#reader .dose td{ padding:2px 6px; border-bottom:1px solid var(--rule); vertical-align:top; }
+#reader .body{ white-space:pre-wrap; font-size:14px; line-height:1.62; }
+#reader .src{ display:inline-block; margin-top:12px; }
+.pill{ display:inline-block; padding:1px 8px; border-radius:20px; font-size:11px;
+  background:var(--chip); color:var(--mut); margin-right:5px; }
+footer{ flex:0 0 auto; border-top:1px solid var(--rule); padding:6px 16px;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--mut); }
+.leg{ display:flex; gap:12px; flex-wrap:wrap; }
+.leg span{ cursor:pointer; }
+.leg i{ width:10px; height:10px; border-radius:2px; display:inline-block; margin-right:4px;
+  vertical-align:baseline; }
+.seg{ display:inline-flex; border:1px solid var(--rule); border-radius:6px; overflow:hidden; }
+.seg button{ font:inherit; font-size:12px; border:0; background:var(--panel); color:var(--mut);
+  padding:2px 9px; cursor:pointer; }
+.seg button.on{ background:var(--accent); color:#fff; }
+.muted{ color:var(--mut); }
+@media (max-width:900px){ main{ grid-template-columns:1fr 1fr; grid-auto-rows:minmax(220px,1fr);} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>erowi<span class="d">d</span></h1>
+    <nav><a href="#" id="aboutlink">about</a></nav>
+    <input id="search" placeholder="search reports, substances, or words…">
+    <span id="status"></span>
+  </div>
+  <div class="sub">1,664 first-person experience reports from <a href="https://erowid.org" target="_blank" rel="noopener">Erowid</a>, placed by shared vocabulary. Click a word to see where it appears, a report to read it, or a substance/theme at left to filter. Colour shows substance class — toggle to sentiment below.</div>
+</header>
+<main>
+  <section id="taxsec"><div class="hd">Filters</div><div id="tax"></div></section>
+  <section>
+    <div class="hd"><span>Reports</span><span class="muted" id="rcount"></span></div>
+    <div class="cv"><canvas id="cd"></canvas><div class="tip" id="td"></div></div>
+  </section>
+  <section id="mid">
+    <div class="hd">Reader</div>
+    <div id="subinfo"><span class="muted">Hover or click a report to see its substance and text.</span></div>
+    <div id="reader"><span class="muted">Nothing open yet.</span></div>
+  </section>
+  <section>
+    <div class="hd"><span>Words</span><span class="muted">concept map</span></div>
+    <div class="cv"><canvas id="cc"></canvas><div class="tip" id="tc"></div></div>
+  </section>
+</main>
+<footer>
+  <div class="leg" id="legend"></div>
+  <span class="seg"><button id="cm-cat" class="on">class</button><button id="cm-sent">sentiment</button></span>
+  <span class="muted" id="senthint">sentiment: red negative · green positive</span>
+</footer>
+<script>
+const esc = s => (s==null?"":String(s)).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let reports=[], words=[], bits=null, BPR=0, tax=null, subInfo={}, textClusters=null, conceptClusters=null;
+let CAT={}, docIdx=new Map(), currentDoc=null, activeLeaf=null, colorMode="category";
+let docMatches=null, termMatches=null;
+
+Promise.all([
+  fetch("map.json").then(r=>r.json()),
+  fetch("concepts.json").then(r=>r.json()),
+  fetch("concept_bits.bin").then(r=>r.arrayBuffer()),
+  fetch("taxonomy.json").then(r=>r.json()),
+  fetch("substances.json").then(r=>r.json()),
+  fetch("text_clusters.json").then(r=>r.json()),
+  fetch("concept_clusters.json").then(r=>r.json()),
+]).then(([m,w,b,t,s,tcl,ccl])=>{
+  reports=m; words=w; bits=new Uint8Array(b); BPR=Math.ceil(reports.length/8);
+  tax=t; subInfo=s; textClusters=tcl; conceptClusters=ccl; CAT=t.colors||{};
+  reports.forEach((p,i)=>docIdx.set(p,i));
+  document.getElementById("rcount").textContent = reports.length+" reports";
+  buildLegend(); buildTax();
+  CD.fit(); CC.fit(); CD.resize(); CC.resize();
+});
+
+// ---------- colour ----------
+function catColor(c){ return CAT[c] || "#9ca3af"; }
+function sentColor(s){
+  const t = Math.max(-1, Math.min(1, s/0.4));
+  const hue = t<0 ? 8 : 145, sat = 22 + 55*Math.abs(t);
+  return `hsl(${hue} ${sat}% 55%)`;
+}
+const colorOf = p => colorMode==="sentiment" ? sentColor(p.sentiment) : catColor(p.category);
+
+// ---------- concept_bits linkage ----------
+const hasBit = (t,j) => bits[t*BPR + (j>>3)] & (1<<(j&7));
+function docsOfWord(t){ const s=new Set(); for(let j=0;j<reports.length;j++) if(hasBit(t,j)) s.add(reports[j]); return s; }
+function wordsOfDoc(j){ const s=new Set(); for(let t=0;t<words.length;t++) if(hasBit(t,j)) s.add(words[t]); return s; }
+const STOP=new Set("time trip experience effects felt feeling body mind people friend".split(" "));
+function conceptsOfDocs(set){
+  if(!set||!set.size) return null;
+  const idx=[...set].map(p=>docIdx.get(p)).filter(j=>j!==undefined);
+  if(!idx.length) return null;
+  const floor=Math.max(2, Math.round(idx.length*0.10)), N=reports.length, scored=[];
+  for(let t=0;t<words.length;t++){
+    if(STOP.has(words[t].t)) continue;
+    let c=0; for(const j of idx) if(hasBit(t,j)) c++;
+    if(c<floor) continue;
+    const lift=(c/idx.length)/(words[t].df/N);
+    if(lift>=1.5) scored.push([words[t],lift]);
+  }
+  scored.sort((a,b)=>b[1]-a[1]);
+  return scored.length ? new Set(scored.slice(0,80).map(x=>x[0])) : null;
+}
+
+// ---------- filters / selection ----------
+const filterActive = () => !!activeLeaf || (search.value.trim().length>0);
+function clearSel(){
+  activeLeaf=null; currentDoc=null; docMatches=null; termMatches=null;
+  document.querySelectorAll("#tax .lf.on").forEach(e=>e.classList.remove("on"));
+  setStatus(""); CD.draw(); CC.draw();
+}
+function setStatus(html){
+  status.innerHTML = html ? html+'<button onclick="clearSel()">clear</button>' : "";
+}
+function selectLeaf(el, term){
+  document.querySelectorAll("#tax .lf.on").forEach(e=>e.classList.remove("on"));
+  el.classList.add("on"); activeLeaf=term; currentDoc=null;
+  docMatches=new Set(term.docs.map(i=>reports[i]));
+  termMatches=conceptsOfDocs(docMatches);
+  const tn = termMatches?` · <b>${termMatches.size}</b> characteristic words`:"";
+  setStatus(`<b>${esc(term.t)}</b> — <b>${docMatches.size}</b> reports${tn}`);
+  CD.draw(); CC.draw();
+}
+
+// ---------- reader ----------
+function openReport(p){
+  currentDoc=p; termMatches=new Set((p.terms||[]).map(t=>words.find(w=>w.t===t)).filter(Boolean));
+  if(!filterActive()) docMatches=null;
+  CD.draw(); CC.draw();
+  renderSubstance(p.substance_key, p.substance);
+  const rd=document.getElementById("reader");
+  rd.innerHTML='<span class="muted">loading…</span>';
+  fetch("reports/"+encodeURIComponent(p.uid)+".json").then(r=>r.json()).then(d=>{
+    const meta=[d.category, d.year, d.gender&&d.gender!=="not specified"?d.gender:null,
+      d.age?("age "+d.age):null, "sentiment "+ (d.sentiment>0?"+":"")+d.sentiment.toFixed(2)]
+      .filter(Boolean).map(esc).join(" · ");
+    let dose="";
+    if(d.dosage&&d.dosage.length){
+      dose='<table class="dose"><tr><th>time</th><th>amount</th><th>method</th><th>substance</th><th>form</th></tr>'+
+        d.dosage.map(x=>`<tr><td>${esc(x.time||"")}</td><td>${esc(x.amount||"")}</td><td>${esc(x.method||"")}</td><td>${esc(x.substance||"")}</td><td>${esc(x.form||"")}</td></tr>`).join("")+'</table>';
+    }
+    rd.innerHTML=`<h2>${esc(d.title||"Untitled")}</h2>
+      <div class="meta">${d.author?("by "+esc(d.author)+" · "):""}${meta}</div>
+      ${dose}
+      <div class="body">${esc(d.text)}</div>
+      <a class="src" href="${esc(d.url)}" target="_blank" rel="noopener">Read on Erowid ↗</a>`;
+    document.getElementById("mid").scrollTop=0;
+  });
+}
+function renderSubstance(key, fallback){
+  const s=subInfo[key], el=document.getElementById("subinfo");
+  if(!s){ el.innerHTML=`<h3>${esc(fallback||key||"")}</h3><div class="cat muted">no profile on file</div>`; return; }
+  const row=(k,v)=> v&&v!=="None"&&v!=="[]" ? `<div class="row"><span class="k">${k}</span><br>${esc(String(v).replace(/^\[|\]$/g,"").replace(/'/g,""))}</div>`:"";
+  el.innerHTML=`<h3>${esc(s.name||fallback)}</h3>
+    <div class="cat" style="color:${catColor(s.category)}">${esc(s.category||"")}${s.psychoactive_class?" · "+esc(String(s.psychoactive_class)):""}</div>
+    ${row("Effects", s.effects)}
+    ${row("Summary", s.summary||s.description)}
+    ${row("Onset", s.onset)}${row("Duration", s.duration_total)}
+    ${row("Harm reduction", s.harm_reduction)}
+    ${row("Legal", s.legal_status)}`;
+}
+
+// ---------- search ----------
+const search=document.getElementById("search");
+search.addEventListener("input", ()=>{
+  const q=search.value.trim().toLowerCase();
+  if(!q){ docMatches=null; termMatches=null; setStatus(""); CD.draw(); CC.draw(); return; }
+  docMatches=new Set(reports.filter(p =>
+    (p.te||"").toLowerCase().includes(q) || (p.substance||"").includes(q) ||
+    (p.au||"").toLowerCase().includes(q) || (p.terms||[]).some(t=>t.includes(q))));
+  termMatches=new Set(words.filter(w=>w.t.includes(q)));
+  setStatus(`<b>${docMatches.size}</b> reports · <b>${termMatches.size}</b> words match “${esc(q)}”`);
+  CD.draw(); CC.draw();
+});
+
+// ---------- legend + taxonomy DOM ----------
+function buildLegend(){
+  const order=["Psychedelics","Empathogens","Dissociatives","Cannabinoids","Stimulants","Depressants","Opioids","Deliriants","Other"];
+  document.getElementById("legend").innerHTML = order.filter(c=>CAT[c]).map(c=>
+    `<span data-cat="${c}"><i style="background:${CAT[c]}"></i>${c}</span>`).join("");
+  document.querySelectorAll("#legend span").forEach(sp=>sp.onclick=()=>{
+    const c=sp.dataset.cat;
+    docMatches=new Set(reports.filter(p=>p.category===c)); termMatches=conceptsOfDocs(docMatches);
+    activeLeaf={t:c}; currentDoc=null;
+    setStatus(`<b>${esc(c)}</b> — <b>${docMatches.size}</b> reports`); CD.draw(); CC.draw();
+  });
+}
+function buildTax(){
+  const el=document.getElementById("tax"); el.innerHTML="";
+  for(const br of tax.tree){
+    const b=document.createElement("div"); b.className="br"; b.textContent=br.h; el.appendChild(b);
+    for(const sub of br.subs){
+      if(br.subs.length>1 || sub.h!==br.h){
+        const sh=document.createElement("div"); sh.className="sh";
+        sh.innerHTML = (sub.dot?`<span class="sw" style="background:${sub.dot}"></span>`:"")+esc(sub.h);
+        el.appendChild(sh);
+      }
+      for(const term of sub.terms){
+        if(!term.docs||!term.docs.length) continue;
+        const lf=document.createElement("div"); lf.className="lf";
+        lf.innerHTML=`<span>${esc(term.t)}</span><span class="c">${term.docs.length}</span>`;
+        lf.onclick=()=>selectLeaf(lf, term);
+        el.appendChild(lf);
+      }
+    }
+  }
+}
+
+// ---------- colour-mode toggle ----------
+document.getElementById("cm-cat").onclick=()=>setMode("category");
+document.getElementById("cm-sent").onclick=()=>setMode("sentiment");
+function setMode(m){
+  colorMode=m;
+  document.getElementById("cm-cat").classList.toggle("on", m==="category");
+  document.getElementById("cm-sent").classList.toggle("on", m==="sentiment");
+  document.getElementById("senthint").style.visibility = m==="sentiment"?"visible":"hidden";
+  CD.draw();
+}
+document.getElementById("senthint").style.visibility="hidden";
+document.getElementById("aboutlink").onclick=e=>{ e.preventDefault();
+  alert("erowid — an interactive map of Erowid experience reports.\n\nReports are placed by shared vocabulary (TF-IDF → SVD → t-SNE). The right map places words the same way. Colour shows substance class or sentiment (VADER). Data: LeData/erowid-experiences (Erowid, noncommercial).\n\nBuilt on the buddhomics pipeline."); };
+
+// ======== map engine (shared) ========
+function makeMap(canvasId, tipId, opts){
+  const canvas=document.getElementById(canvasId), tip=document.getElementById(tipId);
+  const ctx=canvas.getContext("2d"); const M={canvas,view:null,hover:null};
+  M.fit=()=>{ const ps=opts.pts(); const xs=ps.map(opts.px), ys=ps.map(opts.py);
+    const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+    const span=Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys));
+    M.view={cx,cy,k:0.9/span,x:0,y:0}; M.fitK=M.view.k; };
+  M.resize=()=>{ const r=canvas.getBoundingClientRect(); canvas.width=r.width*devicePixelRatio;
+    canvas.height=r.height*devicePixelRatio; M.draw(); };
+  M.toScreen=p=>M.projXY(opts.px(p),opts.py(p));
+  M.projXY=(X,Y)=>{ const v=M.view,w=canvas.width,h=canvas.height,s=Math.min(w,h)*v.k;
+    return [w/2+(X-v.cx)*s+v.x*devicePixelRatio, h/2+(Y-v.cy)*s+v.y*devicePixelRatio]; };
+  M.draw=()=>{ if(M.view) opts.draw(ctx,M); };
+  M.pick=(cx_,cy_)=>{ const r=canvas.getBoundingClientRect();
+    const mx=(cx_-r.left)*devicePixelRatio, my=(cy_-r.top)*devicePixelRatio;
+    let best=null, bd=11*devicePixelRatio;
+    for(const p of opts.pts()){ const [x,y]=M.toScreen(p); const d=Math.hypot(x-mx,y-my);
+      if(d<bd){ bd=d; best=p; } } return best; };
+  let drag=null, moved=false;
+  canvas.addEventListener("pointerdown",e=>{ drag={x:e.clientX-M.view.x,y:e.clientY-M.view.y};
+    moved=false; canvas.setPointerCapture(e.pointerId); canvas.style.cursor="grabbing"; });
+  canvas.addEventListener("pointerup",()=>{ drag=null; canvas.style.cursor="grab"; });
+  canvas.addEventListener("pointercancel",()=>{ drag=null; });
+  canvas.addEventListener("pointermove",e=>{
+    if(drag){ const nx=e.clientX-drag.x, ny=e.clientY-drag.y;
+      if(Math.abs(nx-M.view.x)+Math.abs(ny-M.view.y)>2) moved=true;
+      M.view.x=nx; M.view.y=ny; M.draw(); return; }
+    const best=M.pick(e.clientX,e.clientY);
+    if(best!==M.hover){ M.hover=best; M.draw(); if(opts.onHover) opts.onHover(best); }
+    const r=canvas.getBoundingClientRect();
+    if(best){ tip.style.display="block"; tip.style.left=(e.clientX-r.left+14)+"px";
+      tip.style.top=(e.clientY-r.top+14)+"px"; tip.innerHTML=opts.tipHtml(best); }
+    else tip.style.display="none"; });
+  canvas.addEventListener("pointerleave",()=>{ tip.style.display="none"; M.hover=null; M.draw();
+    if(opts.onHover) opts.onHover(null); });
+  canvas.addEventListener("wheel",e=>{ e.preventDefault(); const r=canvas.getBoundingClientRect();
+    const f=Math.exp(-e.deltaY*0.0015); const mx=e.clientX-r.left-r.width/2, my=e.clientY-r.top-r.height/2;
+    M.view.k*=f; M.view.x=(1-f)*mx+f*M.view.x; M.view.y=(1-f)*my+f*M.view.y; M.draw(); },{passive:false});
+  canvas.addEventListener("click",e=>{ if(moved) return;
+    const p=M.hover||M.pick(e.clientX,e.clientY);
+    if(p) opts.onClick(p); else if(!filterActive()) clearSel(); });
+  addEventListener("resize", M.resize);
+  return M;
+}
+const dimC=()=>getComputedStyle(document.documentElement).getPropertyValue("--rule").trim()||"#999";
+function drawClusterLabels(ctx,M,data,scale=1){
+  if(!data) return;
+  const ratio=M.fitK?M.view.k/M.fitK:1;
+  const lvl = ratio<0.8?-1: ratio<1.8?0: ratio<4?1: ratio<9?2:-1;
+  if(lvl<0||!data.levels[lvl]) return;
+  const css=getComputedStyle(document.documentElement);
+  const ink=css.getPropertyValue("--ink").trim(), bg=css.getPropertyValue("--bg").trim();
+  const w=M.canvas.width, h=M.canvas.height, drawn=[];
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+  for(const c of data.levels[lvl].clusters){
+    const [x,y]=M.projXY(c.x,c.y);
+    if(x<0||y<0||x>w||y>h) continue;
+    const fs=(12+Math.min(8,3*Math.log10(c.n)))*devicePixelRatio*scale;
+    ctx.font=`600 ${fs}px "Iowan Old Style",Georgia,serif`;
+    const tw=ctx.measureText(c.t).width, th=fs*1.25;
+    const box=[x-tw/2-3,y-th/2,x+tw/2+3,y+th/2];
+    if(drawn.some(d=>box[0]<d[2]&&box[2]>d[0]&&box[1]<d[3]&&box[3]>d[1])) continue;
+    drawn.push(box);
+    ctx.globalAlpha=0.96; ctx.lineWidth=4*devicePixelRatio; ctx.strokeStyle=bg;
+    ctx.strokeText(c.t,x,y); ctx.fillStyle=ink; ctx.fillText(c.t,x,y);
+  }
+  ctx.textAlign="left"; ctx.textBaseline="alphabetic"; ctx.globalAlpha=1;
+}
+
+// ======== reports map ========
+const CD=makeMap("cd","td",{
+  pts:()=>reports, px:p=>p.tx, py:p=>p.ty,
+  tipHtml:p=>`<div class="t">${esc(p.te||p.uid)}</div>
+    <div class="m">${esc(p.substance)} · ${esc(p.category)} · sentiment ${(p.sentiment>0?"+":"")+p.sentiment.toFixed(2)}</div>
+    <div class="g">${(p.terms||[]).slice(0,6).map(esc).join(" · ")}</div>`,
+  onHover:p=>{ if(p&&!currentDoc) renderSubstance(p.substance_key,p.substance); },
+  onClick:openReport,
+  draw:(ctx,M)=>{
+    const w=M.canvas.width,h=M.canvas.height; ctx.clearRect(0,0,w,h);
+    const grey=dimC(), accent=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    const vis=[];
+    for(const p of reports){ const [x,y]=M.toScreen(p);
+      if(x<-12||y<-12||x>w+12||y>h+12) continue; vis.push([p,x,y]); }
+    const rOf=p=>(2.2+Math.min(4,0.5*Math.sqrt(p.n/80)))*devicePixelRatio*(M.hover===p?1.7:1);
+    for(const [p,x,y] of vis){ if(!(docMatches&&!docMatches.has(p))) continue;
+      ctx.globalAlpha=0.35; ctx.fillStyle=grey; ctx.beginPath(); ctx.arc(x,y,rOf(p),0,7); ctx.fill(); }
+    for(const [p,x,y] of vis){ if(docMatches&&!docMatches.has(p)) continue;
+      ctx.globalAlpha=M.hover===p?1:0.85; ctx.fillStyle=colorOf(p);
+      ctx.beginPath(); ctx.arc(x,y,rOf(p),0,7); ctx.fill();
+      if(p===currentDoc){ ctx.globalAlpha=1; ctx.strokeStyle=accent; ctx.lineWidth=1.6*devicePixelRatio;
+        ctx.beginPath(); ctx.arc(x,y,rOf(p)+4.5*devicePixelRatio,0,7); ctx.stroke(); } }
+    drawClusterLabels(ctx,M,textClusters,0.7); ctx.globalAlpha=1;
+  },
+});
+
+// ======== words (concept) map ========
+const CC=makeMap("cc","tc",{
+  pts:()=>words, px:p=>p.x, py:p=>p.y,
+  tipHtml:p=>`<div class="t" style="font-style:italic">${esc(p.t)}</div>
+    <div class="m">in ${p.df} reports</div>`,
+  onHover:p=>{},
+  onClick:p=>{ docMatches=docsOfWord(words.indexOf(p)); termMatches=new Set([p]); activeLeaf={t:p.t};
+    currentDoc=null; setStatus(`<b>${esc(p.t)}</b> — appears in <b>${docMatches.size}</b> reports`);
+    CD.draw(); CC.draw(); },
+  draw:(ctx,M)=>{
+    const w=M.canvas.width,h=M.canvas.height; ctx.clearRect(0,0,w,h);
+    const css=getComputedStyle(document.documentElement);
+    const ink=css.getPropertyValue("--ink").trim(), acc=css.getPropertyValue("--accent2").trim();
+    const ratio=M.fitK?M.view.k/M.fitK:1, lvl=ratio<0.8?-1:ratio<1.8?0:ratio<4?1:ratio<9?2:-1;
+    const vis=[];
+    for(const p of words){ const [x,y]=M.toScreen(p);
+      if(x<-12||y<-12||x>w+12||y>h+12) continue; vis.push([p,x,y]); }
+    const rOf=p=>Math.max(2,Math.min(6,0.8+0.9*Math.log10(p.df)))*devicePixelRatio*(M.hover===p?1.6:1);
+    for(const [p,x,y] of vis){ if(!(termMatches&&!termMatches.has(p))) continue;
+      ctx.globalAlpha=0.35; ctx.fillStyle=dimC(); ctx.beginPath(); ctx.arc(x,y,rOf(p),0,7); ctx.fill(); }
+    for(const [p,x,y] of vis){ if(termMatches&&!termMatches.has(p)) continue;
+      const r=rOf(p); ctx.globalAlpha=0.9; ctx.fillStyle= (termMatches&&termMatches.has(p))?acc:"#8a8175";
+      ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      if(lvl===-1||M.hover===p||(termMatches&&termMatches.has(p)&&termMatches.size<=60)){
+        ctx.globalAlpha=0.92; ctx.fillStyle=ink;
+        ctx.font=`italic ${Math.max(11,10+2.2*Math.log10(p.df))*devicePixelRatio}px Georgia,serif`;
+        ctx.fillText(p.t, x+r+3*devicePixelRatio, y+3.5*devicePixelRatio);
+      } }
+    drawClusterLabels(ctx,M,conceptClusters,0.7); ctx.globalAlpha=1;
+  },
+});
+</script>
+</body>
+</html>
