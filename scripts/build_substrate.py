@@ -16,6 +16,7 @@ off the substance name with the profile classes as backup.
 """
 
 import ast
+import html
 import json
 import re
 from pathlib import Path
@@ -52,6 +53,17 @@ CATEGORIES = [
 CAT_RE = [(name, re.compile(pat, re.I)) for name, pat in CATEGORIES]
 
 SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+# many reports carry undecoded HTML numeric character references, with the
+# classic Windows-1252-as-numeric-entity twist (e.g. &#x92; -> ' , &#x91; -> ' ,
+# &#xF6; -> ö). html.unescape turns 0x80-0x9F into C1 control chars, so map those
+# back to their intended CP1252 glyphs.
+_CP1252 = {i: bytes([i]).decode("cp1252") for i in range(0x80, 0xA0)
+           if i not in (0x81, 0x8d, 0x8f, 0x90, 0x9d)}
+
+
+def clean_text(t: str) -> str:
+    return html.unescape(t).translate(_CP1252) if t else t
 
 
 def norm_list(v) -> list[str]:
@@ -174,11 +186,11 @@ def main() -> None:
             except (ValueError, SyntaxError):
                 dv = []
         dose = json.dumps(dv if isinstance(dv, list) else [])
-        text = (e.get("text") or "").strip()
+        text = clean_text((e.get("text") or "").strip())
         rows.append(dict(
             uid=str(e["exp_id"]),
-            title=(e.get("name") or "").strip(),
-            author=re.sub(r"^by\s+", "", (e.get("author") or "").strip(), flags=re.I),
+            title=clean_text((e.get("name") or "").strip()),
+            author=clean_text(re.sub(r"^by\s+", "", (e.get("author") or "").strip(), flags=re.I)),
             substance=sub, substance_key=pkey, category=cat,
             year=to_int(e.get("year")),
             gender=(e.get("gender") or "").strip().lower() or None,
