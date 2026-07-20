@@ -64,19 +64,27 @@ def main() -> None:
     tree = []
 
     # ---- Substances: category -> substance ----
+    # group by the resolved (canonical) substance so variants/combos collapse,
+    # keep substances with enough reports, and cap the long tail per category
+    # (rare/one-off combinations still show on the map, just not as filter leaves)
+    MIN_REPORTS, CAP = 8, 40
     by_cat = defaultdict(lambda: defaultdict(list))
     for u, r in rows.items():
         if u in pos:
-            by_cat[r["category"]][r["substance"]].append(pos[u])
-    sub_subs = []
+            by_cat[r["category"]][r["substance_key"] or r["substance"]].append(pos[u])
+    sub_subs, dropped = [], 0
     for cat in CATEGORIES:
         subs = by_cat.get(cat)
         if not subs:
             continue
-        terms = [{"t": s, "docs": sorted(d)}
-                 for s, d in sorted(subs.items(), key=lambda kv: -len(kv[1]))]
+        ranked = sorted(subs.items(), key=lambda kv: -len(kv[1]))
+        kept = [(s, d) for s, d in ranked if len(d) >= MIN_REPORTS][:CAP]
+        dropped += len(ranked) - len(kept)
+        terms = [{"t": s, "docs": sorted(d)} for s, d in kept]
         sub_subs.append({"h": cat, "dot": CAT_COLOR[cat], "terms": terms})
     tree.append({"h": "Substances", "subs": sub_subs})
+    print(f"substances: showing top {CAP}/cat (>= {MIN_REPORTS} reports); "
+          f"{dropped} rarer substance strings omitted from the tree")
 
     # ---- Sentiment ----
     tree.append({"h": "Sentiment", "subs": [{"h": "By tone", "terms": [

@@ -102,7 +102,7 @@ footer{ flex:0 0 auto; border-top:1px solid var(--rule); padding:6px 16px;
     <input id="search" placeholder="search reports, substances, or words…">
     <span id="status"></span>
   </div>
-  <div class="sub">1,664 first-person experience reports from <a href="https://erowid.org" target="_blank" rel="noopener">Erowid</a>, placed by shared vocabulary. Click a word to see where it appears, a report to read it, or a substance/theme at left to filter. Colour shows substance class — toggle to sentiment below.</div>
+  <div class="sub">24,788 first-person experience reports from <a href="https://erowid.org" target="_blank" rel="noopener">Erowid</a>, placed by shared vocabulary. Click a word to see where it appears, a report to read it, or a substance/theme at left to filter. Colour shows substance class — toggle to sentiment below.</div>
 </header>
 <main>
   <section id="taxsec"><div class="hd">Filters</div><div id="tax"></div></section>
@@ -131,14 +131,15 @@ let reports=[], words=[], bits=null, BPR=0, tax=null, subInfo={}, textClusters=n
 let CAT={}, docIdx=new Map(), currentDoc=null, activeLeaf=null, colorMode="category";
 let docMatches=null, termMatches=null;
 
+const NC={cache:"no-cache"};
 Promise.all([
-  fetch("map.json").then(r=>r.json()),
-  fetch("concepts.json").then(r=>r.json()),
-  fetch("concept_bits.bin").then(r=>r.arrayBuffer()),
-  fetch("taxonomy.json").then(r=>r.json()),
-  fetch("substances.json").then(r=>r.json()),
-  fetch("text_clusters.json").then(r=>r.json()),
-  fetch("concept_clusters.json").then(r=>r.json()),
+  fetch("map.json",NC).then(r=>r.json()),
+  fetch("concepts.json",NC).then(r=>r.json()),
+  fetch("concept_bits.bin",NC).then(r=>r.arrayBuffer()),
+  fetch("taxonomy.json",NC).then(r=>r.json()),
+  fetch("substances.json",NC).then(r=>r.json()),
+  fetch("text_clusters.json",NC).then(r=>r.json()),
+  fetch("concept_clusters.json",NC).then(r=>r.json()),
 ]).then(([m,w,b,t,s,tcl,ccl])=>{
   reports=m; words=w; bits=new Uint8Array(b); BPR=Math.ceil(reports.length/8);
   tax=t; subInfo=s; textClusters=tcl; conceptClusters=ccl; CAT=t.colors||{};
@@ -294,7 +295,7 @@ function setMode(m){
 }
 document.getElementById("senthint").style.visibility="hidden";
 document.getElementById("aboutlink").onclick=e=>{ e.preventDefault();
-  alert("erowid — an interactive map of Erowid experience reports.\n\nReports are placed by shared vocabulary (TF-IDF → SVD → t-SNE). The right map places words the same way. Colour shows substance class or sentiment (VADER). Data: LeData/erowid-experiences (Erowid, noncommercial).\n\nBuilt on the buddhomics pipeline."); };
+  alert("erowid — an interactive map of Erowid experience reports.\n\nReports are placed by shared vocabulary (TF-IDF → SVD → t-SNE). The right map places words the same way. Colour shows substance class or sentiment (VADER). Data: 24,788 reports from Matti Vuorre's tmasc dataset + substance profiles from LeData/erowid-experiences (Erowid, noncommercial).\n\nBuilt on the buddhomics pipeline."); };
 
 // ======== map engine (shared) ========
 function makeMap(canvasId, tipId, opts){

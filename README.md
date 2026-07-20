@@ -1,7 +1,7 @@
 # erowid
 
 An interactive map of Erowid experience reports, at
-<https://northinglab.com/erowid>. A four-panel instrument over 1,664 first-person
+<https://northinglab.com/erowid>. A four-panel instrument over 24,788 first-person
 reports:
 
 - **Filters** — a tree of substances (grouped by psychoactive class), sentiment

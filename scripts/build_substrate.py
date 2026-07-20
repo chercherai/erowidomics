@@ -125,8 +125,10 @@ def to_int(v):
 
 
 def main() -> None:
-    exps = [json.loads(l) for l in open(DATA / "erowid-experiences.jsonl")]
-    profs = [json.loads(l) for l in open(DATA / "erowid-substances.jsonl")]
+    exps = [json.loads(l) for l in
+            open(DATA / "erowid-experiences.jsonl", encoding="utf-8", errors="replace")]
+    profs = [json.loads(l) for l in
+             open(DATA / "erowid-substances.jsonl", encoding="utf-8", errors="replace")]
     alias = build_alias_index(profs)
     vader = SentimentIntensityAnalyzer()
 
