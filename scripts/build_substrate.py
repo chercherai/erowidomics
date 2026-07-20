@@ -148,7 +148,11 @@ def main() -> None:
         pkey = (prof.get("name") or "").strip().lower() if prof else sub
         pcls = " ".join(norm_list(prof.get("psychoactive_class"))) if prof else ""
         pchem = " ".join(norm_list(prof.get("chemical_class"))) if prof else ""
-        cat = classify(sub, pcls, pchem)
+        # classify on the canonical key (not the raw combo string) so a
+        # substance lands in exactly one category — otherwise "mushrooms & mdma"
+        # keys as mushrooms but would classify as Empathogens, duplicating the
+        # mushrooms leaf across categories
+        cat = classify(pkey, pcls, pchem)
         dv = e.get("dosage")
         if isinstance(dv, str):
             try:

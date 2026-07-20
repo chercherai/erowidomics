@@ -80,7 +80,8 @@ def main() -> None:
         ranked = sorted(subs.items(), key=lambda kv: -len(kv[1]))
         kept = [(s, d) for s, d in ranked if len(d) >= MIN_REPORTS][:CAP]
         dropped += len(ranked) - len(kept)
-        terms = [{"t": s, "docs": sorted(d)} for s, d in kept]
+        kept.sort(key=lambda x: x[0])   # display alphabetically
+        terms = [{"t": s.replace("\n", " / "), "docs": sorted(d)} for s, d in kept]
         sub_subs.append({"h": cat, "dot": CAT_COLOR[cat], "terms": terms})
     tree.append({"h": "Substances", "subs": sub_subs})
     print(f"substances: showing top {CAP}/cat (>= {MIN_REPORTS} reports); "

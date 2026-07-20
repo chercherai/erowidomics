@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>about — erowid map</title>
+<style>
+:root{ --bg:#faf8f5; --panel:#fff; --ink:#1c1a17; --mut:#6b6459; --rule:#e5ded3; --accent:#b5533b; }
+@media (prefers-color-scheme:dark){ :root{ --bg:#14120f; --panel:#1c1916; --ink:#eee7db; --mut:#9c9284; --rule:#332d26; --accent:#e0785c; } }
+:root[data-theme="dark"]{ --bg:#14120f; --ink:#eee7db; --mut:#9c9284; --rule:#332d26; --accent:#e0785c; }
+:root[data-theme="light"]{ --bg:#faf8f5; --ink:#1c1a17; --mut:#6b6459; --rule:#e5ded3; --accent:#b5533b; }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--ink);
+  font:17px/1.65 "Iowan Old Style",Georgia,serif; }
+.wrap{ max-width:44rem; margin:0 auto; padding:48px 22px 90px; }
+h1{ font-size:30px; margin:0 0 2px; letter-spacing:.5px; }
+h1 .d{ color:var(--accent); }
+.lede{ color:var(--mut); font-size:16px; margin:0 0 28px; }
+h2{ font-size:14px; text-transform:uppercase; letter-spacing:1.4px; color:var(--mut);
+  margin:34px 0 8px; border-bottom:1px solid var(--rule); padding-bottom:5px; }
+a{ color:var(--accent); }
+p{ margin:0 0 14px; }
+ul{ margin:0 0 14px; padding-left:1.2em; }
+li{ margin:3px 0; }
+code{ font-family:ui-monospace,Menlo,monospace; font-size:.85em; background:var(--panel);
+  border:1px solid var(--rule); border-radius:4px; padding:1px 5px; }
+.back{ display:inline-block; margin-bottom:22px; font-size:14px; text-decoration:none; color:var(--mut); }
+.back:hover{ color:var(--accent); }
+.note{ font-size:14px; color:var(--mut); border-left:2px solid var(--rule); padding:2px 0 2px 14px; margin:18px 0; }
+footer{ margin-top:40px; padding-top:16px; border-top:1px solid var(--rule); font-size:13.5px; color:var(--mut); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← back to the map</a>
+  <h1>erowi<span class="d">d</span> — a map of experience</h1>
+  <p class="lede">An interactive atlas of 24,788 first-person psychoactive experience reports, arranged so that reports which read alike sit near each other.</p>
+
+  <h2>What you're looking at</h2>
+  <p>Every point in the <strong>Reports</strong> map is one experience report. Reports are placed purely by the words they use — no categories are fed into the layout — yet substances, doses and kinds of experience settle into their own regions. Colour is added afterwards, showing each report's substance class (or its sentiment).</p>
+  <p>The <strong>Words</strong> map places every distinctive word the same way, by the company it keeps: <em>geometry</em> near <em>fractal</em>, <em>nausea</em> near <em>stomach</em>, <em>ego</em> near <em>universe</em>. The two maps are linked — click a word to light up the reports that use it, or pick a filter to see its characteristic words.</p>
+
+  <h2>How it's made</h2>
+  <ul>
+    <li>Each report is turned into a bag of words (TF-IDF), reduced to 100 latent dimensions (truncated SVD), then projected to two dimensions with t-SNE. Both maps share that one vocabulary space.</li>
+    <li>A word–report incidence matrix links the two maps.</li>
+    <li>Sentiment is the mean <a href="https://github.com/cjhutto/vaderSentiment" target="_blank" rel="noopener">VADER</a> score across each report's sentences — red for negative, green for positive.</li>
+    <li>Substances are grouped into psychoactive classes by a keyword classifier over the substance name; experience "themes" are curated word-sets.</li>
+  </ul>
+  <p>It reuses the pipeline built for <a href="https://buddhomics.cherch.org" target="_blank" rel="noopener">buddhomics</a>, a map of the Pali canon, retargeted from scripture to trip reports.</p>
+
+  <h2>Data &amp; credits</h2>
+  <ul>
+    <li><strong>Reports</strong> — 24,788 experience reports from Matti Vuorre's <code>tmasc</code> R package (<em>Text Mining Altered States of Consciousness</em>), originally scraped from <a href="https://erowid.org" target="_blank" rel="noopener">Erowid</a>.</li>
+    <li><strong>Substance notes</strong> — brief descriptions from general public knowledge, each linking to <a href="https://psychonautwiki.org/wiki/Psychoactive_substance_index" target="_blank" rel="noopener">PsychonautWiki</a> for detail.</li>
+  </ul>
+  <p class="note">Experience reports are the personal accounts of the people who wrote them and are hosted by Erowid, whose content is copyrighted and shared for noncommercial use. This is a research and harm-reduction visualisation, not medical advice, and nothing here endorses drug use. If you or someone else is in danger, contact emergency services or a poison control centre.</p>
+
+  <footer>
+    A visualisation experiment. Reports © their authors / Erowid; substance descriptions link to PsychonautWiki.
+    <br><a href="index.html">← back to the map</a>
+  </footer>
+</div>
+<script>
+// respect a theme param passed from the map, if any
+try{ const t=new URLSearchParams(location.search).get("theme"); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+</script>
+</body>
+</html>

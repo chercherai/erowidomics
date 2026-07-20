@@ -33,7 +33,10 @@ def main() -> None:
     print(f"{len(keep)} terms (df >= {MIN_DF})")
 
     T = svd.components_.T[keep] * svd.singular_values_   # V·S rows
-    xy = TSNE(n_components=2, perplexity=40, init="pca", random_state=42,
+    # square the components (sign-preserving) to exaggerate each term's dominant
+    # latent dimensions — otherwise the word cloud collapses to one blob
+    T = np.sign(T) * (T ** 2)
+    xy = TSNE(n_components=2, perplexity=30, init="pca", random_state=42,
               max_iter=1000).fit_transform(normalize(T))
 
     out = [dict(t=str(terms[idx]), df=int(df[idx]),

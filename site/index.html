@@ -43,7 +43,7 @@ section{ background:var(--panel); min-width:0; display:flex; flex-direction:colu
   padding:8px 12px 6px; flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; }
 .cv{ position:relative; flex:1 1 auto; min-height:0; }
 canvas{ width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
-.tip{ position:absolute; display:none; pointer-events:none; z-index:5; max-width:270px;
+.tip{ position:absolute; display:none; pointer-events:none; z-index:50; max-width:270px;
   background:var(--panel); border:1px solid var(--rule); border-radius:8px;
   padding:8px 10px; font-size:12.5px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
 .tip .t{ font-weight:600; margin-bottom:2px; }
@@ -53,7 +53,15 @@ canvas{ width:100%; height:100%; display:block; cursor:grab; touch-action:none; 
 #tax{ overflow:auto; padding:4px 0 20px; font-size:13px; }
 #tax .br{ padding:8px 12px 2px; font-size:11px; letter-spacing:1px; text-transform:uppercase;
   color:var(--mut); }
-#tax .sh{ padding:5px 12px 2px 14px; color:var(--ink); font-weight:600; font-size:12px; }
+#tax .sh{ padding:5px 12px 2px 12px; color:var(--ink); font-weight:600; font-size:12px;
+  cursor:pointer; user-select:none; display:flex; align-items:center; gap:5px; }
+#tax .sh:hover{ color:var(--accent); }
+#tax .sh .ar{ display:inline-block; width:9px; color:var(--mut); font-size:9px;
+  transition:transform .12s; }
+#tax .sh.open .ar{ transform:rotate(90deg); }
+#tax .sh .cn{ margin-left:auto; color:var(--mut); font-size:11px; font-weight:400; }
+#tax .grp{ display:none; }
+#tax .grp.open{ display:block; }
 #tax .lf{ padding:2px 12px 2px 18px; cursor:pointer; display:flex; justify-content:space-between;
   gap:8px; color:var(--ink); }
 #tax .lf:hover{ background:var(--chip); }
@@ -65,7 +73,7 @@ canvas{ width:100%; height:100%; display:block; cursor:grab; touch-action:none; 
 /* reader + substance */
 #mid{ overflow:auto; }
 #subinfo{ padding:6px 14px 10px; border-bottom:1px solid var(--rule); font-size:13px; }
-#subinfo h3{ margin:4px 0 3px; font-size:16px; text-transform:capitalize; }
+#subinfo h3{ margin:4px 0 3px; font-size:16px; }
 #subinfo .cat{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--mut); }
 #subinfo .row{ margin:5px 0; }
 #subinfo .k{ color:var(--mut); font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; }
@@ -98,7 +106,7 @@ footer{ flex:0 0 auto; border-top:1px solid var(--rule); padding:6px 16px;
 <header>
   <div class="brand">
     <h1>erowi<span class="d">d</span></h1>
-    <nav><a href="#" id="aboutlink">about</a></nav>
+    <nav><a href="about.html">about</a></nav>
     <input id="search" placeholder="search reports, substances, or words…">
     <span id="status"></span>
   </div>
@@ -225,16 +233,12 @@ function openReport(p){
   });
 }
 function renderSubstance(key, fallback){
-  const s=subInfo[key], el=document.getElementById("subinfo");
-  if(!s){ el.innerHTML=`<h3>${esc(fallback||key||"")}</h3><div class="cat muted">no profile on file</div>`; return; }
-  const row=(k,v)=> v&&v!=="None"&&v!=="[]" ? `<div class="row"><span class="k">${k}</span><br>${esc(String(v).replace(/^\[|\]$/g,"").replace(/'/g,""))}</div>`:"";
+  const s=subInfo[key]||subInfo[(fallback||"").toLowerCase()], el=document.getElementById("subinfo");
+  if(!s){ el.innerHTML=`<h3>${esc(fallback||key||"")}</h3>`; return; }
   el.innerHTML=`<h3>${esc(s.name||fallback)}</h3>
-    <div class="cat" style="color:${catColor(s.category)}">${esc(s.category||"")}${s.psychoactive_class?" · "+esc(String(s.psychoactive_class)):""}</div>
-    ${row("Effects", s.effects)}
-    ${row("Summary", s.summary||s.description)}
-    ${row("Onset", s.onset)}${row("Duration", s.duration_total)}
-    ${row("Harm reduction", s.harm_reduction)}
-    ${row("Legal", s.legal_status)}`;
+    <div class="cat" style="color:${catColor(s.category)}">${esc(s.category||"")}</div>
+    <div class="row">${esc(s.desc||"")}</div>
+    <a href="${esc(s.pw||"https://psychonautwiki.org")}" target="_blank" rel="noopener">PsychonautWiki ↗</a>`;
 }
 
 // ---------- search ----------
@@ -266,19 +270,25 @@ function buildTax(){
   const el=document.getElementById("tax"); el.innerHTML="";
   for(const br of tax.tree){
     const b=document.createElement("div"); b.className="br"; b.textContent=br.h; el.appendChild(b);
+    // Substances has many leaves per class — fold those; keep smaller branches open
+    const foldDefault = br.h==="Substances";
     for(const sub of br.subs){
-      if(br.subs.length>1 || sub.h!==br.h){
-        const sh=document.createElement("div"); sh.className="sh";
-        sh.innerHTML = (sub.dot?`<span class="sw" style="background:${sub.dot}"></span>`:"")+esc(sub.h);
-        el.appendChild(sh);
-      }
-      for(const term of sub.terms){
-        if(!term.docs||!term.docs.length) continue;
+      const terms=(sub.terms||[]).filter(t=>t.docs&&t.docs.length);
+      if(!terms.length) continue;
+      const grp=document.createElement("div"); grp.className="grp"+(foldDefault?"":" open");
+      const sh=document.createElement("div"); sh.className="sh"+(foldDefault?"":" open");
+      sh.innerHTML=`<span class="ar">▶</span>`+
+        (sub.dot?`<span class="sw" style="background:${sub.dot}"></span>`:"")+
+        `<span>${esc(sub.h)}</span><span class="cn">${terms.length}</span>`;
+      sh.onclick=()=>{ grp.classList.toggle("open"); sh.classList.toggle("open"); };
+      el.appendChild(sh);
+      for(const term of terms){
         const lf=document.createElement("div"); lf.className="lf";
         lf.innerHTML=`<span>${esc(term.t)}</span><span class="c">${term.docs.length}</span>`;
         lf.onclick=()=>selectLeaf(lf, term);
-        el.appendChild(lf);
+        grp.appendChild(lf);
       }
+      el.appendChild(grp);
     }
   }
 }
@@ -294,8 +304,6 @@ function setMode(m){
   CD.draw();
 }
 document.getElementById("senthint").style.visibility="hidden";
-document.getElementById("aboutlink").onclick=e=>{ e.preventDefault();
-  alert("erowid — an interactive map of Erowid experience reports.\n\nReports are placed by shared vocabulary (TF-IDF → SVD → t-SNE). The right map places words the same way. Colour shows substance class or sentiment (VADER). Data: 24,788 reports from Matti Vuorre's tmasc dataset + substance profiles from LeData/erowid-experiences (Erowid, noncommercial).\n\nBuilt on the buddhomics pipeline."); };
 
 // ======== map engine (shared) ========
 function makeMap(canvasId, tipId, opts){
