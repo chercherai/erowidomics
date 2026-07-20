@@ -24,12 +24,19 @@ retargeted from the Pali canon to Erowid.
 
 ## Data
 
+**Reports** — 24,788 experience reports from Matti Vuorre's `tmasc` R package
+(`Text Mining Altered States of Consciousness`, GPL-3), scraped from
+[Erowid](https://erowid.org). The package is gone from GitHub/r-universe; this
+copy was recovered from a Time Machine backup (`data/tmasc-pkg/`) and its
+lazy-load dataset exported to JSONL.
+
+**Substance profiles** — 354 profiles from
 [`LeData/erowid-experiences`](https://huggingface.co/datasets/LeData/erowid-experiences)
-(Hugging Face): 1,664 experience reports + 354 substance profiles, scraped from
-[Erowid](https://erowid.org). Erowid content is copyrighted and licensed for
-noncommercial use. The most-reported substances (LSD, cocaine, DMT) are absent
-from the profile set, so ~28% of reports show a substance name without a full
-profile.
+(Hugging Face). The most-reported substances (LSD, cocaine, DMT) are absent from
+this profile set, so those reports show a substance name without a full profile
+panel (the substance still filters and maps normally).
+
+Erowid content is copyrighted and licensed for noncommercial use.
 
 Sentiment is mean [VADER](https://github.com/cjhutto/vaderSentiment) compound
 over each report's sentences.
